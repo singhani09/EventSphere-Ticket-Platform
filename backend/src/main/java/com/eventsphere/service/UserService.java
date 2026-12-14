@@ -21,13 +21,16 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     public UserService(
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     // USER REGISTRATION
@@ -45,7 +48,6 @@ public class UserService {
         }
 
         User user = new User();
-
         user.setFullName(request.fullName().trim());
         user.setEmail(normalizedEmail);
         user.setPasswordHash(
@@ -66,7 +68,7 @@ public class UserService {
         );
     }
 
-    // USER LOGIN
+    // USER LOGIN WITH JWT
     @Transactional(readOnly = true)
     public LoginResponse loginUser(LoginRequest request) {
 
@@ -96,11 +98,14 @@ public class UserService {
             );
         }
 
+        String token = jwtService.generateToken(user);
+
         return new LoginResponse(
                 user.getId(),
                 user.getFullName(),
                 user.getEmail(),
                 user.getRole(),
+                token,
                 "Login successful"
         );
     }
